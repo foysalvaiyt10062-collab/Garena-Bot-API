@@ -55,7 +55,7 @@ GGRE_RAW = bytes.fromhex(
     "2236a7b89b2606247a732c10c4"
 )
 
-REGION_LANG = {"BD":"bn","IND":"hi","ID":"id","ME":"ar","VN":"vi","TH":"th","PK":"ur","TW":"zh","SAC":"es"}
+REGION_LANG = {"BD":"bn","IND":"hi","ID":"id","ME":"ar","VN":"vi","TH":"th","PK":"ur","TW":"zh","SAC":"es","NA":"en","US":"en"}
 REGION_ALIASES = {
     "IND": ["IND","IN"], "BD": ["BD"], "ID": ["ID"], "PK": ["PK"],
     "ME": ["ME"], "VN": ["VN"], "TH": ["TH"], "TW": ["TW"],
@@ -398,6 +398,13 @@ def encrypt_bio(bio):
     return " ".join(f"{b:02X}" for b in enc)
 
 async def send_bio(hex_data, jwt):
+    # Endpoints to try based on region
+    endpoints = [
+        "https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo",
+        "https://clientbp.ggpolarbear.com/UpdateSocialBasicInfo",
+        "https://clientna.freefiremobile.com/UpdateSocialBasicInfo"
+    ]
+    
     H = {
         "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
         "Accept": "*/*", 
@@ -409,14 +416,25 @@ async def send_bio(hex_data, jwt):
         "Content-Type": "application/x-www-form-urlencoded", 
         "X-Unity-Version": "2018.4.12f1"
     }
-    try:
-        async with aiohttp.ClientSession() as s:
-            async with s.post("https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo",
-                              headers=H, data=bytes.fromhex(hex_data.replace(" ", "")),
-                              timeout=aiohttp.ClientTimeout(total=10), ssl=False) as r:
-                return r.status, (await r.text())[:200]
-    except Exception as e:
-        return 500, str(e)[:100]
+
+    last_status = 500
+    last_resp = "None"
+    
+    for url in endpoints:
+        try:
+            async with aiohttp.ClientSession() as s:
+                async with s.post(url, headers=H, data=bytes.fromhex(hex_data.replace(" ", "")),
+                                  timeout=aiohttp.ClientTimeout(total=10), ssl=False) as r:
+                    if r.status == 200:
+                        return r.status, "Success"
+                    else:
+                        last_status = r.status
+                        last_resp = await r.text()
+        except Exception as e:
+            last_status = 500
+            last_resp = str(e)
+
+    return last_status, last_resp[:100]
 
 # ==========================================
 # 6. MAIN PIPELINE (1 Account)
@@ -466,9 +484,11 @@ async def create_one_account(region="BD", bio=""):
 
     # bio
     bio_status = None
+    bio_debug = ""
     if bio:
         hex_enc = encrypt_bio(bio[:179])
-        bio_status, _ = await send_bio(hex_enc, jwt)
+        bio_status, bio_debug = await send_bio(hex_enc, jwt)
+        print(f"[BIO DEBUG] UID: {uid} | Status: {bio_status} | Resp: {bio_debug}")
 
     return {
         "uid": int(uid),
@@ -479,6 +499,7 @@ async def create_one_account(region="BD", bio=""):
         "level": level,
         "jwt": jwt,
         "bio_status": bio_status,
+        "bio_response": bio_debug,
         "created_at": str(datetime.now())
     }
 
@@ -523,4 +544,4 @@ async def generate_bio(
         "failed": failed,
         "accounts": accounts,
         "elapsed": round(time.time() - start_time, 2)
-    }
+      }
