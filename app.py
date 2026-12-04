@@ -35,7 +35,6 @@ KEYSTREAM = bytes([0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,
 HEX_KEY  = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
 API_KEY  = HEX_KEY.encode()
 
-# FOYSAL.py থেকে GGRE_RAW
 GGRE_RAW = bytes.fromhex(
     "47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded"
     "757764991ca31a8373cdd26eab91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736"
@@ -218,6 +217,7 @@ async def grant_token(uid, password, gop_url, app_version):
         await asyncio.sleep(1)
     return None
 
+# ⚠️ PyL ফাংশনে জোর করে BD/IND সেট করা হলো
 def PyL(access_token, open_id, server_time_str, region="BD"):
     P = {}
     reg = (region or "BD").upper()
@@ -249,6 +249,7 @@ def PyL(access_token, open_id, server_time_str, region="BD"):
         P[106]="https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|dff941d41e6e3a9e76f05ed71fdc8d87"
         P[107]="1.6168622e0868ddbd"
     else:
+        # এটি মূলত BD এর জন্য
         P[3]=server_time_str; P[4]="free fire"; P[5]=1
         P[7]=FALLBACK_APP_VERSION
         P[8]="Android OS 14 / API-34 (UP1A.231005.007/V816.0.15.0.UNQMIXM)"
@@ -375,7 +376,7 @@ async def get_login_data(payload, jwt, server_url, sync_ts):
     return None
 
 # ==========================================
-# 5. BIO FUNCTION (UPDATED)
+# 5. BIO FUNCTION
 # ==========================================
 def encrypt_bio(bio):
     f = {2: 17, 8: bio, 9: 1}
@@ -398,13 +399,11 @@ def encrypt_bio(bio):
     return " ".join(f"{b:02X}" for b in enc)
 
 async def send_bio(hex_data, jwt):
-    # Endpoints to try based on region
     endpoints = [
         "https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo",
         "https://clientbp.ggpolarbear.com/UpdateSocialBasicInfo",
         "https://clientna.freefiremobile.com/UpdateSocialBasicInfo"
     ]
-    
     H = {
         "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
         "Accept": "*/*", 
@@ -416,10 +415,7 @@ async def send_bio(hex_data, jwt):
         "Content-Type": "application/x-www-form-urlencoded", 
         "X-Unity-Version": "2018.4.12f1"
     }
-
     last_status = 500
-    last_resp = "None"
-    
     for url in endpoints:
         try:
             async with aiohttp.ClientSession() as s:
@@ -429,19 +425,20 @@ async def send_bio(hex_data, jwt):
                         return r.status, "Success"
                     else:
                         last_status = r.status
-                        last_resp = await r.text()
-        except Exception as e:
+        except Exception:
             last_status = 500
-            last_resp = str(e)
-
-    return last_status, last_resp[:100]
+    return last_status, "Failed all endpoints"
 
 # ==========================================
 # 6. MAIN PIPELINE (1 Account)
 # ==========================================
 async def create_one_account(region="BD", bio=""):
     region_up = region.upper()
-    lang = REGION_LANG.get(region_up, "en")
+    
+    # ⚠️ এখানে জোর করে BD বা IND পাস করা হচ্ছে যাতে রেন্ডার US IP হলেও BD/IND রিজিওন আসে
+    force_region = "IND" if region_up in ("IND", "IN") else "BD"
+    
+    lang = REGION_LANG.get(force_region, "en")
     gop = FALLBACK_GOP_URL
     appv = FALLBACK_APP_VERSION
 
@@ -458,7 +455,9 @@ async def create_one_account(region="BD", bio=""):
     if not mr: return {"error": "Major Register failed"}
 
     sync_ts, sync_time = get_server_time()
-    lp = PyL(at, oid, sync_time, region_up)
+    
+    # ⚠️ force_region ব্যবহার করা হচ্ছে
+    lp = PyL(at, oid, sync_time, force_region)
     ml = await asyncio.to_thread(_major_login_sync, lp, sync_ts)
     parsed = ExtractMajorLogin(ml)
     if not parsed: return {"error": "Major Login failed"}
@@ -467,7 +466,8 @@ async def create_one_account(region="BD", bio=""):
     surl = parsed.get("url")
 
     if not surl:
-        st = await choose_region(region_up, jwt, FALLBACK_LOGIN_URL, sync_ts)
+        # ⚠️ জোর করে BD/IND ChooseRegion
+        st = await choose_region(force_region, jwt, FALLBACK_LOGIN_URL, sync_ts)
         if st != 200: return {"error": "Choose Region failed"}
         await asyncio.sleep(1)
         ml2 = await asyncio.to_thread(_major_login_sync, lp, sync_ts)
@@ -475,14 +475,12 @@ async def create_one_account(region="BD", bio=""):
         if not parsed or not parsed.get("url"): return {"error": "Login Retry failed"}
         jwt = parsed["jwt"]; surl = parsed["url"]
 
-    # in-game verify
     ld = await get_login_data(lp, jwt, surl, sync_ts)
     level = 1; acc_id = parsed.get("account_id")
     if ld:
         level = ld.get(6, 1)
         acc_id = acc_id or ld.get(1) or ld.get(5)
 
-    # bio
     bio_status = None
     bio_debug = ""
     if bio:
@@ -495,7 +493,7 @@ async def create_one_account(region="BD", bio=""):
         "password": password,
         "name": name,
         "account_id": str(acc_id) if acc_id else "N/A",
-        "region": region_up,
+        "region": force_region,
         "level": level,
         "jwt": jwt,
         "bio_status": bio_status,
@@ -513,7 +511,7 @@ def read_root():
 @app.get("/bio")
 async def generate_bio(
     bio: str = Query("FOYSAL VAI OP", max_length=179),
-    amount: int = Query(1, ge=1, le=500),
+    amount: int = Query(1, ge=1, le=5),
     region: str = Query("BD"),
     key: str = Query("")
 ):
@@ -544,4 +542,4 @@ async def generate_bio(
         "failed": failed,
         "accounts": accounts,
         "elapsed": round(time.time() - start_time, 2)
-      }
+  }
