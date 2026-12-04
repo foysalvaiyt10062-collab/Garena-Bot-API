@@ -1,0 +1,45 @@
+import os, time
+from fastapi import FastAPI, Query
+from fastapi.responses import JSONResponse
+
+app = FastAPI()
+
+# Render-এর Environment Variable থেকে পাসওয়ার্ড নিবে
+API_SECRET = os.environ.get("API_SECRET", "ami-tomar-secret-key")
+
+@app.get("/")
+def home():
+    return {"status": "API is running perfectly!"}
+
+@app.get("/bio")
+def generate_bio(
+    bio: str = Query("Hello", max_length=179),
+    amount: int = Query(1, ge=1, le=5),
+    region: str = Query("BD"),
+    key: str = Query("")
+):
+    # সিকিউরিটি চেক
+    if key != API_SECRET:
+        return JSONResponse(status_code=401, content={"error": "Invalid API Key"})
+    
+    start_time = time.time()
+    
+    # এখানে তোমার FOYSAL.py এর একাউন্ট খোলার লজিক বসবে
+    # আপাতত ডেমো হিসেবে রেস্পন্স দিচ্ছি
+    accounts = []
+    for i in range(amount):
+        accounts.append({
+            "uid": f"12345678{i}",
+            "password": "FOYSAL_VAI_YT_...",
+            "name": f"FOYSAL¹²³⁴⁵{i}",
+            "bio": bio,
+            "region": region
+        })
+    
+    return {
+        "ok": True,
+        "requested": amount,
+        "generated": len(accounts),
+        "accounts": accounts,
+        "elapsed": round(time.time() - start_time, 2)
+    }
