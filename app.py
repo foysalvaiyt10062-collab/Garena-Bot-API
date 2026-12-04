@@ -513,7 +513,7 @@ def read_root():
 @app.get("/bio")
 async def generate_bio(
     bio: str = Query("FOYSAL VAI OP", max_length=179),
-    amount: int = Query(1, ge=1, le=5),
+    amount: int = Query(1, ge=1, le=500),
     region: str = Query("BD"),
     key: str = Query("")
 ):
