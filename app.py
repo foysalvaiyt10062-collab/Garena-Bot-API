@@ -9,6 +9,7 @@ import requests
 import aiohttp
 import hmac
 import hashlib
+import traceback
 from fastapi import FastAPI, Query
 from fastapi.responses import JSONResponse
 from Crypto.Cipher import AES
@@ -461,6 +462,7 @@ async def generate_bio(
     start_time = time.time()
     accounts = []
     failed = 0
+    errors = []
 
     for _ in range(amount):
         try:
@@ -469,16 +471,21 @@ async def generate_bio(
                 accounts.append(acc)
             else:
                 failed += 1
-                if acc: print(f"ERROR: {acc.get('error')}") 
+                if acc: 
+                    print(f"ERROR: {acc.get('error')}") 
+                    errors.append(acc.get('error'))
         except Exception as e:
             failed += 1
             print(f"EXCEPTION: {str(e)}")
+            print(traceback.format_exc())
+            errors.append(str(e))
 
     return {
         "ok": True,
         "requested": amount,
         "generated": len(accounts),
         "failed": failed,
+        "errors_debug": errors, # If failed, you can see the reason here
         "accounts": accounts,
         "elapsed": round(time.time() - start_time, 2)
-          }
+                      }
