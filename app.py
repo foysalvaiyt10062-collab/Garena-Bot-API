@@ -35,7 +35,7 @@ KEYSTREAM = bytes([0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,
 HEX_KEY  = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
 API_KEY  = HEX_KEY.encode()
 
-# তোমার FOYSAL.py থেকে হুবহু GGRE_RAW কপি করা হয়েছে
+# FOYSAL.py থেকে GGRE_RAW
 GGRE_RAW = bytes.fromhex(
     "47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded"
     "757764991ca31a8373cdd26eab91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736"
@@ -218,7 +218,6 @@ async def grant_token(uid, password, gop_url, app_version):
         await asyncio.sleep(1)
     return None
 
-# তোমার FOYSAL.py থেকে হুবহু PyL কপি করা হয়েছে
 def PyL(access_token, open_id, server_time_str, region="BD"):
     P = {}
     reg = (region or "BD").upper()
@@ -376,7 +375,7 @@ async def get_login_data(payload, jwt, server_url, sync_ts):
     return None
 
 # ==========================================
-# 5. BIO FUNCTION
+# 5. BIO FUNCTION (UPDATED)
 # ==========================================
 def encrypt_bio(bio):
     f = {2: 17, 8: bio, 9: 1}
@@ -399,16 +398,23 @@ def encrypt_bio(bio):
     return " ".join(f"{b:02X}" for b in enc)
 
 async def send_bio(hex_data, jwt):
-    H = {"User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-         "Accept":"*/*","Accept-Encoding":"deflate, gzip","X-GA-SV":str(int(time.time())),
-         "Authorization":f"Bearer {jwt}","X-GA":"v1 1","ReleaseVersion":"OB55",
-         "Content-Type":"application/x-www-form-urlencoded","X-Unity-Version":"2018.4.12f1"}
+    H = {
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Accept": "*/*", 
+        "Accept-Encoding": "deflate, gzip", 
+        "X-GA-SV": str(int(time.time())),
+        "Authorization": f"Bearer {jwt}", 
+        "X-GA": "v1 1", 
+        "ReleaseVersion": "OB55",
+        "Content-Type": "application/x-www-form-urlencoded", 
+        "X-Unity-Version": "2018.4.12f1"
+    }
     try:
         async with aiohttp.ClientSession() as s:
             async with s.post("https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo",
-                              headers=H, data=bytes.fromhex(hex_data.replace(" ","")),
+                              headers=H, data=bytes.fromhex(hex_data.replace(" ", "")),
                               timeout=aiohttp.ClientTimeout(total=10), ssl=False) as r:
-                return r.status, (await r.text())[:100]
+                return r.status, (await r.text())[:200]
     except Exception as e:
         return 500, str(e)[:100]
 
@@ -505,7 +511,7 @@ async def generate_bio(
                 accounts.append(acc)
             else:
                 failed += 1
-                if acc: print(f"ERROR: {acc.get('error')}") # Render logs এ দেখা যাবে
+                if acc: print(f"ERROR: {acc.get('error')}") 
         except Exception as e:
             failed += 1
             print(f"EXCEPTION: {str(e)}")
@@ -517,4 +523,4 @@ async def generate_bio(
         "failed": failed,
         "accounts": accounts,
         "elapsed": round(time.time() - start_time, 2)
-                  }
+    }
