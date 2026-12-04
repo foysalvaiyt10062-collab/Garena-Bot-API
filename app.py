@@ -18,7 +18,7 @@ from datetime import datetime
 app = FastAPI()
 
 # ==========================================
-# 1. CONSTANTS & KEYS (FOYSAL.py থেকে)
+# 1. CONSTANTS & KEYS
 # ==========================================
 FALLBACK_APP_VERSION     = "1.134.14"
 FALLBACK_RELEASE_VERSION = "OB55"
@@ -35,13 +35,33 @@ KEYSTREAM = bytes([0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,
 HEX_KEY  = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
 API_KEY  = HEX_KEY.encode()
 
-# FOYSAL.py থেকে GGRE_RAW হুবহু কপি করে এখানে বসাও (আমি জায়গা বাঁচাতে ছোট করেছি, কিন্তু তুমি পুরোটা বসাবে)
+# তোমার FOYSAL.py থেকে হুবহু GGRE_RAW কপি করা হয়েছে
 GGRE_RAW = bytes.fromhex(
     "47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded"
-    # ... (তোমার FOYSAL.py এর GGRE_RAW এর সম্পূর্ণ হেক্স কোডটা এখানে বসাও) ...
+    "757764991ca31a8373cdd26eab91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736"
+    "c679b8254e2f8e1623e91084a5fdd5374fe478ff99e010834553fddeb0bec4018d142e49df9bb236675b67e8"
+    "52f92a43586f7a7d4d0d7a197a1d4da32714dab4d069ad53214e2c33b3877420a12459738c4c619cbd815fa8"
+    "78bbd104776bb3e1ac7818d5397b04a666ac57f682763ff2df31bc2f846ddc7904f3dce1bda0c4b01f9698e9"
+    "166f98c84f92640abe3f6317834a42e5c12573b46842c1a6ea8fe6ca9c006dca48a2087e1f983dfb5692771e"
+    "4a0b15b337ad669b1d08b40862b176bace5331b49a767375b1a8469012aa70a67b55fe71b72478201d0b3ac72"
+    "69c064c960361e92ee7ba8a42cc6b582bf9b965fb388fa9172ad44c4b073ac23c02080a6bcd106b691ffdf4c7"
+    "cf71e42f2063fcf196e9bddc5e85be1fe5048eb1b31b460efbb46d76195eef9904c4cba326f2e17ff51fec17"
+    "dd965aa06dadd4ab07d6966e4a7c38e8afd66dfde56c872bb87516a8f7313c797e4d80e5ad4a5f7afad95c1e"
+    "0449254adae052e71a3fb98399f93ab30848e0d23252dd45e6fd41bc5fa7303dfb846a8fd713a0032a0b0ae9"
+    "6dfba1bbe41d20abd8099e2cb7fccc329d25bd153029139ef05d090a5093ea557693c0a8d491395b8a23ca84"
+    "4b3887dd5dfc29ac06f4b9be87883a793211b973465e2644c4f5de02b8ab01571401203fc2740423826858cc"
+    "6da0194c195d27aac4ec4b9d23d506c1501d06440aca3fc180926d75d4a004d3dff21eb4ea1e8c86e6c96272"
+    "48eff953e1d192d5c8efc006a7e512388ef2ebdb72ee3ad42d719f28e8f994e12ebf4c79f2ffe3abd7408ccd"
+    "2236a7b89b2606247a732c10c4"
 )
 
 REGION_LANG = {"BD":"bn","IND":"hi","ID":"id","ME":"ar","VN":"vi","TH":"th","PK":"ur","TW":"zh","SAC":"es"}
+REGION_ALIASES = {
+    "IND": ["IND","IN"], "BD": ["BD"], "ID": ["ID"], "PK": ["PK"],
+    "ME": ["ME"], "VN": ["VN"], "TH": ["TH"], "TW": ["TW"],
+    "RU": ["RU"], "SAC": ["SAC"], "BR": ["BR"], "NA": ["NA"],
+    "SG": ["SG"], "US": ["US"],
+}
 
 # ==========================================
 # 2. PROTO HELPERS
@@ -138,6 +158,9 @@ def _extract_raw_fields(data):
 def encrypt_aes(hex_data):
     return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(bytes.fromhex(hex_data), 16)).hex()
 
+def get_server_time():
+    return int(time.time()), time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+
 # ==========================================
 # 3. NAME & PASSWORD GENERATOR
 # ==========================================
@@ -153,9 +176,6 @@ def make_name():
 
 def make_password():
     return f"{PASSWORD_PREFIX}{''.join(random.choice(string.ascii_letters+string.digits) for _ in range(8))}"
-
-def get_server_time():
-    return int(time.time()), time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
 
 # ==========================================
 # 4. GARENA API FUNCTIONS
@@ -173,7 +193,8 @@ async def register_account(password, gop_url, app_version):
                                   data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=15)) as r:
                     d = await r.json(content_type=None)
                     if d.get("code") == 0: return d["data"]["uid"]
-        except Exception: pass
+        except Exception as e: 
+            print(f"Register Err: {e}")
         await asyncio.sleep(1)
     return None
 
@@ -192,15 +213,73 @@ async def grant_token(uid, password, gop_url, app_version):
                                   data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=15)) as r:
                     d = await r.json(content_type=None)
                     if d.get("code") == 0: return d["data"]
-        except Exception: pass
+        except Exception as e:
+            print(f"Token Err: {e}")
         await asyncio.sleep(1)
     return None
 
+# তোমার FOYSAL.py থেকে হুবহু PyL কপি করা হয়েছে
 def PyL(access_token, open_id, server_time_str, region="BD"):
-    # FOYSAL.py এর PyL function হুবহু এখানে paste করো
-    # আমি জায়গা বাঁচাতে এখানে দিলাম না, তুমি তোমার FOYSAL.py থেকে কপি করে বসাও
     P = {}
-    # ... (PyL এর ভেতরের কোড) ...
+    reg = (region or "BD").upper()
+    if reg in ("IND","IN"):
+        P[3]=server_time_str; P[4]="free fire"; P[5]=1
+        P[7]=FALLBACK_APP_VERSION; P[8]="Android OS 14 / API-34 (UP1A.231005.007/E156BXXS6AYD4)"
+        P[9]="Handheld"; P[10]="airtel"; P[11]="CarrierDataNetwork"
+        P[12]=2340; P[13]=1080; P[14]="295"
+        P[15]="ARM64 FP ASIMD AES | 2200 | 8"
+        P[16]=5586; P[17]="Mali-G57 MC2"; P[18]="OpenGL ES 3.2 v1.r38p1"
+        P[19]="Google|f4d8aefb-7549-4778-a92b-2ed885bf9ec4"
+        P[20]="27.61.46.111"; P[21]="en"; P[22]=open_id; P[23]="4"
+        P[24]="Handheld"; P[25]="samsung SM-A155F"; P[26]=reg
+        P[29]=access_token; P[30]=1; P[41]="airtel"; P[42]="4G"
+        P[57]="7428b253defc164018c604a1ebbfebdf"
+        P[60]=108009; P[61]=3859; P[62]=5023; P[64]=3987
+        P[65]=108009; P[66]=3987; P[67]=108009
+        P[70]=4; P[73]=3
+        P[74]="/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/lib/arm64"
+        P[76]=3
+        P[77]="dd9d4c174e0472d34b7fd34bd5924bc9|/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/base.apk"
+        P[78]=3; P[79]=2; P[81]="64"; P[83]="2019121269"
+        P[85]=3; P[86]="OpenGLES2"; P[87]=8191; P[88]=4
+        P[90]="Coimbatore"; P[91]="TN"; P[92]=9570; P[93]="android"
+        P[94]="KqsHT54jON6bxITmlrRyOrXWBqKqZ4BoqPzT/mhtriAfRt2dt7gC8pnAJfj11alcEUA5sD8BshSYQhxXT9RFmU6YzcI1FKK4MwxJcF4+kvelPD1H"
+        P[95]=111207
+        P[96]='{"cur_rate":null,"support_etc2":false}'
+        P[97]=1; P[99]="4"; P[100]="4"; P[104]=11921; P[105]=1
+        P[106]="https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|dff941d41e6e3a9e76f05ed71fdc8d87"
+        P[107]="1.6168622e0868ddbd"
+    else:
+        P[3]=server_time_str; P[4]="free fire"; P[5]=1
+        P[7]=FALLBACK_APP_VERSION
+        P[8]="Android OS 14 / API-34 (UP1A.231005.007/V816.0.15.0.UNQMIXM)"
+        P[9]="Handheld"; P[10]="Grameenphone"; P[11]="CarrierDataNetwork"
+        P[12]=1666; P[13]=750; P[14]="352"
+        P[15]="ARM64 FP ASIMD AES | 2400 | 8"
+        P[16]=5563; P[17]="Mali-G57 MC2"
+        P[18]="OpenGL ES 3.2 v1.r32p1-01eac0.0a0b917d9265b4c01be9925306306139"
+        P[19]="Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c"
+        P[20]="59.152.5.188"; P[21]="en"; P[22]=open_id; P[23]="8"
+        P[24]="Handheld"; P[25]="Xiaomi 2312DRAABI"; P[26]=reg
+        P[29]=access_token; P[30]=1; P[41]="Grameenphone"; P[42]="Cellular"
+        P[57]="7428b253defc164018c604a1ebbfebdf"
+        P[60]=109685; P[61]=58294; P[62]=797; P[63]=18000
+        P[64]=58818; P[65]=109685; P[66]=58818; P[67]=109685
+        P[73]=2
+        P[74]="/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/lib/arm64"
+        P[76]=1
+        P[77]="b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/base.apk"
+        P[78]=3; P[79]=2; P[81]="64"; P[83]="2019121229"
+        P[85]=3; P[86]="OpenGLES2"; P[87]=4095; P[88]=8
+        P[89]=b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg=="
+        P[90]="Dhaka"; P[91]="C"; P[92]=8043; P[93]="android"
+        P[94]="KqsHT4XbSZhqerDNUhjbS3DxG/4+I62zQU2tZFJN91kBUICAlZ5yujshLKvjlk/KiShfKfis8EeB1PMhFHIodWPncZC4fCHYF3TcTwNj95aWY/S3"
+        P[95]=111207
+        P[96]='{"cur_rate":[60,90,120],"support_etc2":false}'
+        P[97]=1; P[98]=1; P[99]="4"; P[100]="4"
+        P[102]="GQ]        e"; P[103]=1; P[104]=45174; P[105]=1
+        P[106]="https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a"
+        P[107]="1.9393e7b8e53e8aeb"
     return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(create_proto(P), 16))
 
 def _major_login_sync(payload, sync_ts):
@@ -214,7 +293,8 @@ def _major_login_sync(payload, sync_ts):
             r = requests.post(url, headers=headers, data=payload, timeout=6.0, verify=False)
             if r.status_code in (200,201) and r.content and len(r.content) > 64:
                 return r.content
-        except Exception: pass
+        except Exception as e:
+            print(f"MajorLogin Err: {e}")
         time.sleep(0.3)
     return None
 
@@ -255,7 +335,8 @@ async def major_register(access_token, oid, name, login_url, lang="en"):
                         p = dec_proto(content[off:])
                         if p and 3 in p: return p
                     except Exception: pass
-    except Exception: pass
+    except Exception as e:
+        print(f"MajorRegister Err: {e}")
     return None
 
 async def choose_region(region, jwt, login_url, sync_ts):
@@ -270,7 +351,9 @@ async def choose_region(region, jwt, login_url, sync_ts):
             async with s.post(f"{login_url.rstrip('/')}/ChooseRegion", data=payload,
                               headers=hdrs, ssl=False, timeout=aiohttp.ClientTimeout(total=10)) as r:
                 return r.status
-    except Exception: return None
+    except Exception as e: 
+        print(f"ChooseRegion Err: {e}")
+        return None
 
 async def get_login_data(payload, jwt, server_url, sync_ts):
     url = f"{server_url.rstrip('/')}/GetLoginData"
@@ -288,7 +371,8 @@ async def get_login_data(payload, jwt, server_url, sync_ts):
                     if off >= len(content): continue
                     c = dec_proto(content[off:])
                     if c and len(c) >= 3: return c
-    except Exception: pass
+    except Exception as e:
+        print(f"GetLoginData Err: {e}")
     return None
 
 # ==========================================
@@ -402,7 +486,7 @@ def read_root():
 @app.get("/bio")
 async def generate_bio(
     bio: str = Query("FOYSAL VAI OP", max_length=179),
-    amount: int = Query(1, ge=1, le=5),  # এখানে max 5 করা হয়েছে
+    amount: int = Query(1, ge=1, le=5),
     region: str = Query("BD"),
     key: str = Query("")
 ):
@@ -421,8 +505,10 @@ async def generate_bio(
                 accounts.append(acc)
             else:
                 failed += 1
+                if acc: print(f"ERROR: {acc.get('error')}") # Render logs এ দেখা যাবে
         except Exception as e:
             failed += 1
+            print(f"EXCEPTION: {str(e)}")
 
     return {
         "ok": True,
@@ -431,4 +517,4 @@ async def generate_bio(
         "failed": failed,
         "accounts": accounts,
         "elapsed": round(time.time() - start_time, 2)
-    }
+                  }
