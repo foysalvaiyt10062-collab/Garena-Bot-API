@@ -18,7 +18,7 @@ from datetime import datetime
 app = FastAPI()
 
 # ==========================================
-# 1. CONSTANTS & KEYS
+# 1. CONSTANTS (BD ONLY)
 # ==========================================
 FALLBACK_APP_VERSION     = "1.134.14"
 FALLBACK_RELEASE_VERSION = "OB55"
@@ -35,6 +35,7 @@ KEYSTREAM = bytes([0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,
 HEX_KEY  = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
 API_KEY  = HEX_KEY.encode()
 
+# FOYSAL.py থেকে GGRE_RAW
 GGRE_RAW = bytes.fromhex(
     "47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded"
     "757764991ca31a8373cdd26eab91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736"
@@ -53,14 +54,6 @@ GGRE_RAW = bytes.fromhex(
     "48eff953e1d192d5c8efc006a7e512388ef2ebdb72ee3ad42d719f28e8f994e12ebf4c79f2ffe3abd7408ccd"
     "2236a7b89b2606247a732c10c4"
 )
-
-REGION_LANG = {"BD":"bn","IND":"hi","ID":"id","ME":"ar","VN":"vi","TH":"th","PK":"ur","TW":"zh","SAC":"es","NA":"en","US":"en"}
-REGION_ALIASES = {
-    "IND": ["IND","IN"], "BD": ["BD"], "ID": ["ID"], "PK": ["PK"],
-    "ME": ["ME"], "VN": ["VN"], "TH": ["TH"], "TW": ["TW"],
-    "RU": ["RU"], "SAC": ["SAC"], "BR": ["BR"], "NA": ["NA"],
-    "SG": ["SG"], "US": ["US"],
-}
 
 # ==========================================
 # 2. PROTO HELPERS
@@ -217,69 +210,39 @@ async def grant_token(uid, password, gop_url, app_version):
         await asyncio.sleep(1)
     return None
 
-# ⚠️ PyL ফাংশনে জোর করে BD/IND সেট করা হলো
-def PyL(access_token, open_id, server_time_str, region="BD"):
+def PyL(access_token, open_id, server_time_str):
+    # 100% BD Region Data
     P = {}
-    reg = (region or "BD").upper()
-    if reg in ("IND","IN"):
-        P[3]=server_time_str; P[4]="free fire"; P[5]=1
-        P[7]=FALLBACK_APP_VERSION; P[8]="Android OS 14 / API-34 (UP1A.231005.007/E156BXXS6AYD4)"
-        P[9]="Handheld"; P[10]="airtel"; P[11]="CarrierDataNetwork"
-        P[12]=2340; P[13]=1080; P[14]="295"
-        P[15]="ARM64 FP ASIMD AES | 2200 | 8"
-        P[16]=5586; P[17]="Mali-G57 MC2"; P[18]="OpenGL ES 3.2 v1.r38p1"
-        P[19]="Google|f4d8aefb-7549-4778-a92b-2ed885bf9ec4"
-        P[20]="27.61.46.111"; P[21]="en"; P[22]=open_id; P[23]="4"
-        P[24]="Handheld"; P[25]="samsung SM-A155F"; P[26]=reg
-        P[29]=access_token; P[30]=1; P[41]="airtel"; P[42]="4G"
-        P[57]="7428b253defc164018c604a1ebbfebdf"
-        P[60]=108009; P[61]=3859; P[62]=5023; P[64]=3987
-        P[65]=108009; P[66]=3987; P[67]=108009
-        P[70]=4; P[73]=3
-        P[74]="/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/lib/arm64"
-        P[76]=3
-        P[77]="dd9d4c174e0472d34b7fd34bd5924bc9|/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/base.apk"
-        P[78]=3; P[79]=2; P[81]="64"; P[83]="2019121269"
-        P[85]=3; P[86]="OpenGLES2"; P[87]=8191; P[88]=4
-        P[90]="Coimbatore"; P[91]="TN"; P[92]=9570; P[93]="android"
-        P[94]="KqsHT54jON6bxITmlrRyOrXWBqKqZ4BoqPzT/mhtriAfRt2dt7gC8pnAJfj11alcEUA5sD8BshSYQhxXT9RFmU6YzcI1FKK4MwxJcF4+kvelPD1H"
-        P[95]=111207
-        P[96]='{"cur_rate":null,"support_etc2":false}'
-        P[97]=1; P[99]="4"; P[100]="4"; P[104]=11921; P[105]=1
-        P[106]="https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|dff941d41e6e3a9e76f05ed71fdc8d87"
-        P[107]="1.6168622e0868ddbd"
-    else:
-        # এটি মূলত BD এর জন্য
-        P[3]=server_time_str; P[4]="free fire"; P[5]=1
-        P[7]=FALLBACK_APP_VERSION
-        P[8]="Android OS 14 / API-34 (UP1A.231005.007/V816.0.15.0.UNQMIXM)"
-        P[9]="Handheld"; P[10]="Grameenphone"; P[11]="CarrierDataNetwork"
-        P[12]=1666; P[13]=750; P[14]="352"
-        P[15]="ARM64 FP ASIMD AES | 2400 | 8"
-        P[16]=5563; P[17]="Mali-G57 MC2"
-        P[18]="OpenGL ES 3.2 v1.r32p1-01eac0.0a0b917d9265b4c01be9925306306139"
-        P[19]="Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c"
-        P[20]="59.152.5.188"; P[21]="en"; P[22]=open_id; P[23]="8"
-        P[24]="Handheld"; P[25]="Xiaomi 2312DRAABI"; P[26]=reg
-        P[29]=access_token; P[30]=1; P[41]="Grameenphone"; P[42]="Cellular"
-        P[57]="7428b253defc164018c604a1ebbfebdf"
-        P[60]=109685; P[61]=58294; P[62]=797; P[63]=18000
-        P[64]=58818; P[65]=109685; P[66]=58818; P[67]=109685
-        P[73]=2
-        P[74]="/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/lib/arm64"
-        P[76]=1
-        P[77]="b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/base.apk"
-        P[78]=3; P[79]=2; P[81]="64"; P[83]="2019121229"
-        P[85]=3; P[86]="OpenGLES2"; P[87]=4095; P[88]=8
-        P[89]=b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg=="
-        P[90]="Dhaka"; P[91]="C"; P[92]=8043; P[93]="android"
-        P[94]="KqsHT4XbSZhqerDNUhjbS3DxG/4+I62zQU2tZFJN91kBUICAlZ5yujshLKvjlk/KiShfKfis8EeB1PMhFHIodWPncZC4fCHYF3TcTwNj95aWY/S3"
-        P[95]=111207
-        P[96]='{"cur_rate":[60,90,120],"support_etc2":false}'
-        P[97]=1; P[98]=1; P[99]="4"; P[100]="4"
-        P[102]="GQ]        e"; P[103]=1; P[104]=45174; P[105]=1
-        P[106]="https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a"
-        P[107]="1.9393e7b8e53e8aeb"
+    P[3]=server_time_str; P[4]="free fire"; P[5]=1
+    P[7]=FALLBACK_APP_VERSION
+    P[8]="Android OS 14 / API-34 (UP1A.231005.007/V816.0.15.0.UNQMIXM)"
+    P[9]="Handheld"; P[10]="Grameenphone"; P[11]="CarrierDataNetwork"
+    P[12]=1666; P[13]=750; P[14]="352"
+    P[15]="ARM64 FP ASIMD AES | 2400 | 8"
+    P[16]=5563; P[17]="Mali-G57 MC2"
+    P[18]="OpenGL ES 3.2 v1.r32p1-01eac0.0a0b917d9265b4c01be9925306306139"
+    P[19]="Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c"
+    P[20]="59.152.5.188"; P[21]="en"; P[22]=open_id; P[23]="8"
+    P[24]="Handheld"; P[25]="Xiaomi 2312DRAABI"; P[26]="BD"
+    P[29]=access_token; P[30]=1; P[41]="Grameenphone"; P[42]="Cellular"
+    P[57]="7428b253defc164018c604a1ebbfebdf"
+    P[60]=109685; P[61]=58294; P[62]=797; P[63]=18000
+    P[64]=58818; P[65]=109685; P[66]=58818; P[67]=109685
+    P[73]=2
+    P[74]="/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/lib/arm64"
+    P[76]=1
+    P[77]="b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/base.apk"
+    P[78]=3; P[79]=2; P[81]="64"; P[83]="2019121229"
+    P[85]=3; P[86]="OpenGLES2"; P[87]=4095; P[88]=8
+    P[89]=b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg=="
+    P[90]="Dhaka"; P[91]="C"; P[92]=8043; P[93]="android"
+    P[94]="KqsHT4XbSZhqerDNUhjbS3DxG/4+I62zQU2tZFJN91kBUICAlZ5yujshLKvjlk/KiShfKfis8EeB1PMhFHIodWPncZC4fCHYF3TcTwNj95aWY/S3"
+    P[95]=111207
+    P[96]='{"cur_rate":[60,90,120],"support_etc2":false}'
+    P[97]=1; P[98]=1; P[99]="4"; P[100]="4"
+    P[102]="GQ]        e"; P[103]=1; P[104]=45174; P[105]=1
+    P[106]="https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a"
+    P[107]="1.9393e7b8e53e8aeb"
     return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(create_proto(P), 16))
 
 def _major_login_sync(payload, sync_ts):
@@ -376,9 +339,9 @@ async def get_login_data(payload, jwt, server_url, sync_ts):
     return None
 
 # ==========================================
-# 5. BIO FUNCTION
+# 5. BIO FUNCTION (From BoT.py exactly)
 # ==========================================
-def encrypt_bio(bio):
+def BoT_encrypt_bio(bio):
     f = {2: 17, 8: bio, 9: 1}
     def vr(n):
         d=[]
@@ -399,46 +362,26 @@ def encrypt_bio(bio):
     return " ".join(f"{b:02X}" for b in enc)
 
 async def send_bio(hex_data, jwt):
-    endpoints = [
-        "https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo",
-        "https://clientbp.ggpolarbear.com/UpdateSocialBasicInfo",
-        "https://clientna.freefiremobile.com/UpdateSocialBasicInfo"
-    ]
-    H = {
-        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-        "Accept": "*/*", 
-        "Accept-Encoding": "deflate, gzip", 
-        "X-GA-SV": str(int(time.time())),
-        "Authorization": f"Bearer {jwt}", 
-        "X-GA": "v1 1", 
-        "ReleaseVersion": "OB55",
-        "Content-Type": "application/x-www-form-urlencoded", 
-        "X-Unity-Version": "2018.4.12f1"
-    }
-    last_status = 500
-    for url in endpoints:
-        try:
-            async with aiohttp.ClientSession() as s:
-                async with s.post(url, headers=H, data=bytes.fromhex(hex_data.replace(" ", "")),
-                                  timeout=aiohttp.ClientTimeout(total=10), ssl=False) as r:
-                    if r.status == 200:
-                        return r.status, "Success"
-                    else:
-                        last_status = r.status
-        except Exception:
-            last_status = 500
-    return last_status, "Failed all endpoints"
+    # From BoT.py
+    H = {"User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)", 
+         "Accept": "*/*", "Accept-Encoding": "deflate, gzip", 
+         "X-GA-SV": str(int(time.time())), "Authorization": f"Bearer {jwt}", 
+         "X-GA": "v1 1", "ReleaseVersion": "OB55", 
+         "Content-Type": "application/x-www-form-urlencoded", 
+         "X-Unity-Version": "2018.4.12f1"}
+    try:
+        async with aiohttp.ClientSession() as s:
+            async with s.post("https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo", 
+                              headers=H, data=bytes.fromhex(hex_data.replace(" ", "")), 
+                              timeout=aiohttp.ClientTimeout(total=15), ssl=False) as r:
+                return r.status, await r.text()
+    except Exception as e:
+        return 500, str(e)[:100]
 
 # ==========================================
-# 6. MAIN PIPELINE (1 Account)
+# 6. MAIN PIPELINE
 # ==========================================
-async def create_one_account(region="BD", bio=""):
-    region_up = region.upper()
-    
-    # ⚠️ এখানে জোর করে BD বা IND পাস করা হচ্ছে যাতে রেন্ডার US IP হলেও BD/IND রিজিওন আসে
-    force_region = "IND" if region_up in ("IND", "IN") else "BD"
-    
-    lang = REGION_LANG.get(force_region, "en")
+async def create_one_account(bio=""):
     gop = FALLBACK_GOP_URL
     appv = FALLBACK_APP_VERSION
 
@@ -451,13 +394,11 @@ async def create_one_account(region="BD", bio=""):
     oid, at = tok["open_id"], tok["access_token"]
 
     name = make_name()
-    mr = await major_register(at, oid, name, FALLBACK_LOGIN_URL, lang)
+    mr = await major_register(at, oid, name, FALLBACK_LOGIN_URL, "bn")
     if not mr: return {"error": "Major Register failed"}
 
     sync_ts, sync_time = get_server_time()
-    
-    # ⚠️ force_region ব্যবহার করা হচ্ছে
-    lp = PyL(at, oid, sync_time, force_region)
+    lp = PyL(at, oid, sync_time)
     ml = await asyncio.to_thread(_major_login_sync, lp, sync_ts)
     parsed = ExtractMajorLogin(ml)
     if not parsed: return {"error": "Major Login failed"}
@@ -466,8 +407,8 @@ async def create_one_account(region="BD", bio=""):
     surl = parsed.get("url")
 
     if not surl:
-        # ⚠️ জোর করে BD/IND ChooseRegion
-        st = await choose_region(force_region, jwt, FALLBACK_LOGIN_URL, sync_ts)
+        # Choose Region BD
+        st = await choose_region("BD", jwt, FALLBACK_LOGIN_URL, sync_ts)
         if st != 200: return {"error": "Choose Region failed"}
         await asyncio.sleep(1)
         ml2 = await asyncio.to_thread(_major_login_sync, lp, sync_ts)
@@ -482,22 +423,21 @@ async def create_one_account(region="BD", bio=""):
         acc_id = acc_id or ld.get(1) or ld.get(5)
 
     bio_status = None
-    bio_debug = ""
+    bio_msg = ""
     if bio:
-        hex_enc = encrypt_bio(bio[:179])
-        bio_status, bio_debug = await send_bio(hex_enc, jwt)
-        print(f"[BIO DEBUG] UID: {uid} | Status: {bio_status} | Resp: {bio_debug}")
+        hex_enc = BoT_encrypt_bio(bio[:179])
+        bio_status, bio_msg = await send_bio(hex_enc, jwt)
+        print(f"[BIO DEBUG] UID: {uid} | Status: {bio_status} | Resp: {bio_msg}")
 
     return {
         "uid": int(uid),
         "password": password,
         "name": name,
         "account_id": str(acc_id) if acc_id else "N/A",
-        "region": force_region,
+        "region": "BD",
         "level": level,
         "jwt": jwt,
         "bio_status": bio_status,
-        "bio_response": bio_debug,
         "created_at": str(datetime.now())
     }
 
@@ -506,13 +446,12 @@ async def create_one_account(region="BD", bio=""):
 # ==========================================
 @app.get("/")
 def read_root():
-    return {"status": "Garena API is running perfectly!"}
+    return {"status": "Garena API (BD Only) is running perfectly!"}
 
 @app.get("/bio")
 async def generate_bio(
     bio: str = Query("FOYSAL VAI OP", max_length=179),
-    amount: int = Query(1, ge=1, le=5),
-    region: str = Query("BD"),
+    amount: int = Query(1, ge=1, le=10),
     key: str = Query("")
 ):
     API_SECRET = os.environ.get("API_SECRET", "foysal_vai")
@@ -525,7 +464,7 @@ async def generate_bio(
 
     for _ in range(amount):
         try:
-            acc = await create_one_account(region=region, bio=bio)
+            acc = await create_one_account(bio=bio)
             if acc and "error" not in acc:
                 accounts.append(acc)
             else:
@@ -542,4 +481,4 @@ async def generate_bio(
         "failed": failed,
         "accounts": accounts,
         "elapsed": round(time.time() - start_time, 2)
-  }
+          }
