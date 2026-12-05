@@ -7,9 +7,6 @@ from datetime import datetime
 
 app = FastAPI()
 
-# ==========================================
-# 1. CONSTANTS
-# ==========================================
 FALLBACK_APP_VERSION     = "1.134.14"
 FALLBACK_RELEASE_VERSION = "OB55"
 LOGIN_HOST               = "loginbp.ppmainecoonghj.com"
@@ -177,14 +174,45 @@ async def grant_token(uid, password, gop_url, app_version):
         await asyncio.sleep(1)
     return None
 
+# ⚠️ PyL ফাংশন হুবহু FOYSAL.py থেকে কপি করা হয়েছে 
 def PyL(access_token, open_id, server_time_str):
-    P = {3:server_time_str, 4:"free fire", 5:1, 7:FALLBACK_APP_VERSION, 8:"Android OS 14 / API-34", 9:"Handheld", 10:"Grameenphone", 11:"CarrierDataNetwork", 12:1666, 13:750, 14:"352", 15:"ARM64 FP ASIMD AES | 2400 | 8", 16:5563, 17:"Mali-G57 MC2", 18:"OpenGL ES 3.2", 19:"Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c", 20:"59.152.5.188", 21:"en", 22:open_id, 23:"8", 24:"Handheld", 25:"Xiaomi 2312DRAABI", 26:"BD", 29:access_token, 30:1, 41:"Grameenphone", 42:"Cellular", 57:"7428b253defc164018c604a1ebbfebdf", 60:109685, 61:58294, 62:797, 63:18000, 64:58818, 65:109685, 66:58818, 67:109685, 73:2, 74:"/data/app/...", 76:1, 77:"b8e0cd5e295eee42f5860d3c86e483dd|/data/app/...", 78:3, 79:2, 81:"64", 83:"2019121229", 85:3, 86:"OpenGLES2", 87:4095, 88:8, 89:b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg==", 90:"Dhaka", 91:"C", 92:8043, 93:"android", 94:"KqsHT4Xb...", 95:111207, 96:'{"cur_rate":[60,90,120],"support_etc2":false}', 97:1, 98:1, 99:"4", 100:"4", 102:"GQ]e", 103:1, 104:45174, 105:1, 106:"https://dl-bs...", 107:"1.9393e7b8e53e8aeb"}
+    P = {}
+    P[3]=server_time_str; P[4]="free fire"; P[5]=1
+    P[7]=FALLBACK_APP_VERSION
+    P[8]="Android OS 14 / API-34 (UP1A.231005.007/V816.0.15.0.UNQMIXM)"
+    P[9]="Handheld"; P[10]="Grameenphone"; P[11]="CarrierDataNetwork"
+    P[12]=1666; P[13]=750; P[14]="352"
+    P[15]="ARM64 FP ASIMD AES | 2400 | 8"
+    P[16]=5563; P[17]="Mali-G57 MC2"
+    P[18]="OpenGL ES 3.2 v1.r32p1-01eac0.0a0b917d9265b4c01be9925306306139"
+    P[19]="Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c"
+    P[20]="59.152.5.188"; P[21]="en"; P[22]=open_id; P[23]="8"
+    P[24]="Handheld"; P[25]="Xiaomi 2312DRAABI"; P[26]="BD"
+    P[29]=access_token; P[30]=1; P[41]="Grameenphone"; P[42]="Cellular"
+    P[57]="7428b253defc164018c604a1ebbfebdf"
+    P[60]=109685; P[61]=58294; P[62]=797; P[63]=18000
+    P[64]=58818; P[65]=109685; P[66]=58818; P[67]=109685
+    P[73]=2
+    P[74]="/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/lib/arm64"
+    P[76]=1
+    P[77]="b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/base.apk"
+    P[78]=3; P[79]=2; P[81]="64"; P[83]="2019121229"
+    P[85]=3; P[86]="OpenGLES2"; P[87]=4095; P[88]=8
+    P[89]=b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg=="
+    P[90]="Dhaka"; P[91]="C"; P[92]=8043; P[93]="android"
+    P[94]="KqsHT4XbSZhqerDNUhjbS3DxG/4+I62zQU2tZFJN91kBUICAlZ5yujshLKvjlk/KiShfKfis8EeB1PMhFHIodWPncZC4fCHYF3TcTwNj95aWY/S3"
+    P[95]=111207
+    P[96]='{"cur_rate":[60,90,120],"support_etc2":false}'
+    P[97]=1; P[98]=1; P[99]="4"; P[100]="4"
+    P[102]="GQ]        e"; P[103]=1; P[104]=45174; P[105]=1
+    P[106]="https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a"
+    P[107]="1.9393e7b8e53e8aeb"
     return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(create_proto(P), 16))
 
 async def _major_login_async(payload, sync_ts):
     url = f"https://{LOGIN_HOST}/MajorLogin"
     headers = {"User-Agent":"UnityPlayer/2018.4.12f1","Accept":"*/*","Accept-Encoding":"deflate, gzip","X-GA-SV":str(sync_ts),"Authorization":"Bearer ","X-GA":"v1 1","ReleaseVersion":FALLBACK_RELEASE_VERSION,"Content-Type":"application/x-www-form-urlencoded","X-Unity-Version":"2018.4.12f1"}
-    for _ in range(3):
+    for _ in range(4): # ৪ বার রিট্রাই
         try:
             async with aiohttp.ClientSession() as s:
                 async with s.post(url, headers=headers, data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=10)) as r:
@@ -192,7 +220,7 @@ async def _major_login_async(payload, sync_ts):
                         content = await r.read()
                         if content and len(content) > 64: return content
         except Exception: pass
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(1.0) # ১ সেকেন্ড অপেক্ষা
     return None
 
 def ExtractMajorLogin(ml_resp):
@@ -269,8 +297,11 @@ async def create_one_account(bio=""):
     mr = await major_register(at, oid, name, FALLBACK_LOGIN_URL)
     if not mr: return {"error": "Major Register failed"}
 
+    await asyncio.sleep(1.5)
     sync_ts, sync_time = get_server_time()
     lp = PyL(at, oid, sync_time)
+    
+    # Major Login with retries
     ml = await _major_login_async(lp, sync_ts)
     parsed = ExtractMajorLogin(ml)
     if not parsed: return {"error": "Major Login failed"}
