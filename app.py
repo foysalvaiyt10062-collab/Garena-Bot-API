@@ -1,15 +1,4 @@
-import os
-import time
-import asyncio
-import random
-import string
-import uuid
-import json
-import requests
-import aiohttp
-import hmac
-import hashlib
-import traceback
+import os, time, asyncio, random, string, uuid, json, aiohttp, hmac, hashlib, traceback
 from fastapi import FastAPI, Query
 from fastapi.responses import JSONResponse
 from Crypto.Cipher import AES
@@ -19,7 +8,7 @@ from datetime import datetime
 app = FastAPI()
 
 # ==========================================
-# 1. CONSTANTS (BD ONLY)
+# 1. CONSTANTS
 # ==========================================
 FALLBACK_APP_VERSION     = "1.134.14"
 FALLBACK_RELEASE_VERSION = "OB55"
@@ -36,7 +25,6 @@ KEYSTREAM = bytes([0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,
 HEX_KEY  = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
 API_KEY  = HEX_KEY.encode()
 
-# FOYSAL.py থেকে GGRE_RAW
 GGRE_RAW = bytes.fromhex(
     "47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded"
     "757764991ca31a8373cdd26eab91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736"
@@ -56,9 +44,6 @@ GGRE_RAW = bytes.fromhex(
     "2236a7b89b2606247a732c10c4"
 )
 
-# ==========================================
-# 2. PROTO HELPERS
-# ==========================================
 def enc_varint(n):
     if n < 0: n &= 0xFFFFFFFFFFFFFFFF
     out = bytearray()
@@ -154,112 +139,60 @@ def encrypt_aes(hex_data):
 def get_server_time():
     return int(time.time()), time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
 
-# ==========================================
-# 3. NAME & PASSWORD GENERATOR
-# ==========================================
-_SUP = {'0':'\u2070','1':'\u00B9','2':'\u00B2','3':'\u00B3',
-        '4':'\u2074','5':'\u2075','6':'\u2076','7':'\u2077',
-        '8':'\u2078','9':'\u2079'}
-_FOYSAL_STYLIZED = "FOYSAL"
+_SUP = {'0':'\u2070','1':'\u00B9','2':'\u00B2','3':'\u00B3','4':'\u2074','5':'\u2075','6':'\u2076','7':'\u2077','8':'\u2078','9':'\u2079'}
 PASSWORD_PREFIX = "FOYSAL_VAI_YT_OFFICIAL_BD_"
 
 def make_name():
     digits = ''.join(random.choice(string.digits) for _ in range(6))
-    return _FOYSAL_STYLIZED + ''.join(_SUP[d] for d in digits)
+    return "FOYSAL" + ''.join(_SUP[d] for d in digits)
 
 def make_password():
     return f"{PASSWORD_PREFIX}{''.join(random.choice(string.ascii_letters+string.digits) for _ in range(8))}"
 
-# ==========================================
-# 4. GARENA API FUNCTIONS
-# ==========================================
 async def register_account(password, gop_url, app_version):
     payload = json.dumps({"app_id":100067,"client_type":2,"password":password,"source":2}, separators=(',',':'))
     sig = hmac.new(API_KEY, payload.encode(), hashlib.sha256).hexdigest()
-    hdrs = {"User-Agent": f"GarenaMSDK/4.0.44(SM-E135F ;Android 14;en;GB;app {app_version} 2019118525;)",
-            "Authorization": f"Signature {sig}", "Accept": "application/json",
-            "Content-Type": "application/json; charset=utf-8"}
+    hdrs = {"User-Agent": f"GarenaMSDK/4.0.44(SM-E135F ;Android 14;en;GB;app {app_version} 2019118525;)","Authorization": f"Signature {sig}", "Accept": "application/json","Content-Type": "application/json; charset=utf-8"}
     for _ in range(3):
         try:
             async with aiohttp.ClientSession() as s:
-                async with s.post(f"{gop_url}/api/v2/oauth/guest:register", headers=hdrs,
-                                  data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=15)) as r:
+                async with s.post(f"{gop_url}/api/v2/oauth/guest:register", headers=hdrs, data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=15)) as r:
                     d = await r.json(content_type=None)
                     if d.get("code") == 0: return d["data"]["uid"]
-        except Exception as e: 
-            print(f"Register Err: {e}")
+        except Exception: pass
         await asyncio.sleep(1)
     return None
 
 async def grant_token(uid, password, gop_url, app_version):
-    payload = json.dumps({"client_id":100067,"client_secret":HEX_KEY,"client_type":2,
-                          "device_id":f"02-{uuid.uuid4()}","password":password,
-                          "response_type":"token","uid":int(uid)}, separators=(',',':'))
+    payload = json.dumps({"client_id":100067,"client_secret":HEX_KEY,"client_type":2,"device_id":f"02-{uuid.uuid4()}","password":password,"response_type":"token","uid":int(uid)}, separators=(',',':'))
     sig = hmac.new(API_KEY, payload.encode(), hashlib.sha256).hexdigest()
-    hdrs = {"User-Agent": f"GarenaMSDK/4.0.44(SM-E135F ;Android 14;en;GB;app {app_version} 2019118525;)",
-            "Authorization": f"Signature {sig}", "Accept": "application/json",
-            "Content-Type": "application/json; charset=utf-8"}
+    hdrs = {"User-Agent": f"GarenaMSDK/4.0.44(SM-E135F ;Android 14;en;GB;app {app_version} 2019118525;)","Authorization": f"Signature {sig}", "Accept": "application/json","Content-Type": "application/json; charset=utf-8"}
     for _ in range(2):
         try:
             async with aiohttp.ClientSession() as s:
-                async with s.post(f"{gop_url}/api/v2/oauth/guest/token:grant", headers=hdrs,
-                                  data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=15)) as r:
+                async with s.post(f"{gop_url}/api/v2/oauth/guest/token:grant", headers=hdrs, data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=15)) as r:
                     d = await r.json(content_type=None)
                     if d.get("code") == 0: return d["data"]
-        except Exception as e:
-            print(f"Token Err: {e}")
+        except Exception: pass
         await asyncio.sleep(1)
     return None
 
 def PyL(access_token, open_id, server_time_str):
-    # 100% BD Region Data
-    P = {}
-    P[3]=server_time_str; P[4]="free fire"; P[5]=1
-    P[7]=FALLBACK_APP_VERSION
-    P[8]="Android OS 14 / API-34 (UP1A.231005.007/V816.0.15.0.UNQMIXM)"
-    P[9]="Handheld"; P[10]="Grameenphone"; P[11]="CarrierDataNetwork"
-    P[12]=1666; P[13]=750; P[14]="352"
-    P[15]="ARM64 FP ASIMD AES | 2400 | 8"
-    P[16]=5563; P[17]="Mali-G57 MC2"
-    P[18]="OpenGL ES 3.2 v1.r32p1-01eac0.0a0b917d9265b4c01be9925306306139"
-    P[19]="Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c"
-    P[20]="59.152.5.188"; P[21]="en"; P[22]=open_id; P[23]="8"
-    P[24]="Handheld"; P[25]="Xiaomi 2312DRAABI"; P[26]="BD"
-    P[29]=access_token; P[30]=1; P[41]="Grameenphone"; P[42]="Cellular"
-    P[57]="7428b253defc164018c604a1ebbfebdf"
-    P[60]=109685; P[61]=58294; P[62]=797; P[63]=18000
-    P[64]=58818; P[65]=109685; P[66]=58818; P[67]=109685
-    P[73]=2
-    P[74]="/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/lib/arm64"
-    P[76]=1
-    P[77]="b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~cqQgpdMykLQEM3odipXatw==/com.dts.freefireth-G6e5yOt1dtuXG5Ambhj18g==/base.apk"
-    P[78]=3; P[79]=2; P[81]="64"; P[83]="2019121229"
-    P[85]=3; P[86]="OpenGLES2"; P[87]=4095; P[88]=8
-    P[89]=b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg=="
-    P[90]="Dhaka"; P[91]="C"; P[92]=8043; P[93]="android"
-    P[94]="KqsHT4XbSZhqerDNUhjbS3DxG/4+I62zQU2tZFJN91kBUICAlZ5yujshLKvjlk/KiShfKfis8EeB1PMhFHIodWPncZC4fCHYF3TcTwNj95aWY/S3"
-    P[95]=111207
-    P[96]='{"cur_rate":[60,90,120],"support_etc2":false}'
-    P[97]=1; P[98]=1; P[99]="4"; P[100]="4"
-    P[102]="GQ]        e"; P[103]=1; P[104]=45174; P[105]=1
-    P[106]="https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a"
-    P[107]="1.9393e7b8e53e8aeb"
+    P = {3:server_time_str, 4:"free fire", 5:1, 7:FALLBACK_APP_VERSION, 8:"Android OS 14 / API-34", 9:"Handheld", 10:"Grameenphone", 11:"CarrierDataNetwork", 12:1666, 13:750, 14:"352", 15:"ARM64 FP ASIMD AES | 2400 | 8", 16:5563, 17:"Mali-G57 MC2", 18:"OpenGL ES 3.2", 19:"Google|9cc73f7a-91f6-40f6-87ec-5b67e597eb8c", 20:"59.152.5.188", 21:"en", 22:open_id, 23:"8", 24:"Handheld", 25:"Xiaomi 2312DRAABI", 26:"BD", 29:access_token, 30:1, 41:"Grameenphone", 42:"Cellular", 57:"7428b253defc164018c604a1ebbfebdf", 60:109685, 61:58294, 62:797, 63:18000, 64:58818, 65:109685, 66:58818, 67:109685, 73:2, 74:"/data/app/...", 76:1, 77:"b8e0cd5e295eee42f5860d3c86e483dd|/data/app/...", 78:3, 79:2, 81:"64", 83:"2019121229", 85:3, 86:"OpenGLES2", 87:4095, 88:8, 89:b"FwQVTgUPX1UaUllDDwcWCRBpWAUOUgsvA1snWlBaO1kFYg==", 90:"Dhaka", 91:"C", 92:8043, 93:"android", 94:"KqsHT4Xb...", 95:111207, 96:'{"cur_rate":[60,90,120],"support_etc2":false}', 97:1, 98:1, 99:"4", 100:"4", 102:"GQ]e", 103:1, 104:45174, 105:1, 106:"https://dl-bs...", 107:"1.9393e7b8e53e8aeb"}
     return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(create_proto(P), 16))
 
-def _major_login_sync(payload, sync_ts):
+async def _major_login_async(payload, sync_ts):
     url = f"https://{LOGIN_HOST}/MajorLogin"
-    headers = {"User-Agent":"UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-               "Accept":"*/*","Accept-Encoding":"deflate, gzip","X-GA-SV":str(sync_ts),
-               "Authorization":"Bearer ","X-GA":"v1 1","ReleaseVersion":FALLBACK_RELEASE_VERSION,
-               "Content-Type":"application/x-www-form-urlencoded","X-Unity-Version":"2018.4.12f1"}
+    headers = {"User-Agent":"UnityPlayer/2018.4.12f1","Accept":"*/*","Accept-Encoding":"deflate, gzip","X-GA-SV":str(sync_ts),"Authorization":"Bearer ","X-GA":"v1 1","ReleaseVersion":FALLBACK_RELEASE_VERSION,"Content-Type":"application/x-www-form-urlencoded","X-Unity-Version":"2018.4.12f1"}
     for _ in range(3):
         try:
-            r = requests.post(url, headers=headers, data=payload, timeout=6.0, verify=False)
-            if r.status_code in (200,201) and r.content and len(r.content) > 64:
-                return r.content
-        except Exception as e:
-            print(f"MajorLogin Err: {e}")
-        time.sleep(0.3)
+            async with aiohttp.ClientSession() as s:
+                async with s.post(url, headers=headers, data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=10)) as r:
+                    if r.status in (200,201):
+                        content = await r.read()
+                        if content and len(content) > 64: return content
+        except Exception: pass
+        await asyncio.sleep(0.5)
     return None
 
 def ExtractMajorLogin(ml_resp):
@@ -270,27 +203,19 @@ def ExtractMajorLogin(ml_resp):
         jb, kb, ib = rf.get(8), rf.get(22), rf.get(23)
         if isinstance(jb, bytes) and len(jb) > 50 and isinstance(kb, bytes) and isinstance(ib, bytes):
             ub = rf.get(10)
-            return {"account_id": rf.get(1) if isinstance(rf.get(1), int) else None,
-                    "jwt": jb.decode("utf-8","ignore"),
-                    "url": ub.decode("utf-8","ignore") if isinstance(ub, bytes) else None,
-                    "key": kb, "iv": ib}
+            return {"account_id": rf.get(1) if isinstance(rf.get(1), int) else None, "jwt": jb.decode("utf-8","ignore"), "url": ub.decode("utf-8","ignore") if isinstance(ub, bytes) else None, "key": kb, "iv": ib}
     return None
 
-async def major_register(access_token, oid, name, login_url, lang="en"):
+async def major_register(access_token, oid, name, login_url):
     f14 = bytes(ord(c) ^ KEYSTREAM[i % 32] for i, c in enumerate(oid))
-    fields = {1:name, 2:access_token, 3:oid, 5:102000007, 6:4, 7:1,
-              13:1, 14:f14, 15:lang, 16:2, 20:"2.132.4", 21:1, 22:GGRE_RAW}
+    fields = {1:name, 2:access_token, 3:oid, 5:102000007, 6:4, 7:1, 13:1, 14:f14, 15:"bn", 16:2, 20:"2.132.4", 21:1, 22:GGRE_RAW}
     proto = _enc_proto_std(fields)
     payload = AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(proto, 16))
     url = f"{login_url.rstrip('/')}/MajorRegister"
-    hdrs = {"Accept":"*/*","Accept-Encoding":"deflate, gzip","Authorization":"Bearer",
-            "Content-Type":"application/x-www-form-urlencoded","ReleaseVersion":FALLBACK_RELEASE_VERSION,
-            "User-Agent":"UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-            "X-GA":"v1 1","X-GA-SV":str(int(time.time())),"X-Unity-Version":"2018.4.12f1"}
+    hdrs = {"Accept":"*/*","Accept-Encoding":"deflate, gzip","Authorization":"Bearer","Content-Type":"application/x-www-form-urlencoded","ReleaseVersion":FALLBACK_RELEASE_VERSION,"User-Agent":"UnityPlayer/2018.4.12f1","X-GA":"v1 1","X-GA-SV":str(int(time.time())),"X-Unity-Version":"2018.4.12f1"}
     try:
         async with aiohttp.ClientSession() as s:
-            async with s.post(url, headers=hdrs, data=payload, ssl=False,
-                              timeout=aiohttp.ClientTimeout(total=20)) as r:
+            async with s.post(url, headers=hdrs, data=payload, ssl=False, timeout=aiohttp.ClientTimeout(total=20)) as r:
                 content = await r.read()
                 if r.status != 200 or not content: return None
                 for off in [0,64,48,32,80,16,8,96,128]:
@@ -299,49 +224,18 @@ async def major_register(access_token, oid, name, login_url, lang="en"):
                         p = dec_proto(content[off:])
                         if p and 3 in p: return p
                     except Exception: pass
-    except Exception as e:
-        print(f"MajorRegister Err: {e}")
+    except Exception: pass
     return None
 
-async def choose_region(region, jwt, login_url, sync_ts):
-    proto = create_proto({1: region.upper()})
-    payload = bytes.fromhex(encrypt_aes(proto.hex()))
-    hdrs = {"Accept-Encoding":"gzip","Authorization":f"Bearer {jwt}","Connection":"Keep-Alive",
-            "Content-Type":"application/x-www-form-urlencoded","ReleaseVersion":FALLBACK_RELEASE_VERSION,
-            "User-Agent":"UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-            "X-GA":"v1 1","X-GA-SV":str(sync_ts),"X-Unity-Version":"2018.4.12f1"}
+async def send_bio(hex_data, jwt):
+    H = {"User-Agent": "UnityPlayer/2018.4.12f1", "Accept": "*/*", "Accept-Encoding": "deflate, gzip", "X-GA-SV": str(int(time.time())), "Authorization": f"Bearer {jwt}", "X-GA": "v1 1", "ReleaseVersion": "OB55", "Content-Type": "application/x-www-form-urlencoded", "X-Unity-Version": "2018.4.12f1"}
     try:
         async with aiohttp.ClientSession() as s:
-            async with s.post(f"{login_url.rstrip('/')}/ChooseRegion", data=payload,
-                              headers=hdrs, ssl=False, timeout=aiohttp.ClientTimeout(total=10)) as r:
-                return r.status
-    except Exception as e: 
-        print(f"ChooseRegion Err: {e}")
-        return None
-
-async def get_login_data(payload, jwt, server_url, sync_ts):
-    url = f"{server_url.rstrip('/')}/GetLoginData"
-    hdrs = {"User-Agent":"UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-            "Accept":"*/*","Accept-Encoding":"deflate, gzip","X-GA-SV":str(sync_ts),
-            "Authorization":f"Bearer {jwt}","X-GA":"v1 1","ReleaseVersion":FALLBACK_RELEASE_VERSION,
-            "Content-Type":"application/x-www-form-urlencoded","X-Unity-Version":"2018.4.12f1"}
-    try:
-        async with aiohttp.ClientSession() as s:
-            async with s.post(url, headers=hdrs, data=payload, ssl=False,
-                              timeout=aiohttp.ClientTimeout(total=10)) as r:
-                if r.status != 200: return None
-                content = await r.read()
-                for off in [0,64,48,32,80,16,128,8,96]:
-                    if off >= len(content): continue
-                    c = dec_proto(content[off:])
-                    if c and len(c) >= 3: return c
+            async with s.post("https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo", headers=H, data=bytes.fromhex(hex_data.replace(" ", "")), timeout=aiohttp.ClientTimeout(total=15), ssl=False) as r:
+                return r.status, await r.text()
     except Exception as e:
-        print(f"GetLoginData Err: {e}")
-    return None
+        return 500, str(e)[:100]
 
-# ==========================================
-# 5. BIO FUNCTION (From BoT.py exactly)
-# ==========================================
 def BoT_encrypt_bio(bio):
     f = {2: 17, 8: bio, 9: 1}
     def vr(n):
@@ -362,130 +256,53 @@ def BoT_encrypt_bio(bio):
     enc = AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(p + bytes([pl]*pl))
     return " ".join(f"{b:02X}" for b in enc)
 
-async def send_bio(hex_data, jwt):
-    # From BoT.py
-    H = {"User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)", 
-         "Accept": "*/*", "Accept-Encoding": "deflate, gzip", 
-         "X-GA-SV": str(int(time.time())), "Authorization": f"Bearer {jwt}", 
-         "X-GA": "v1 1", "ReleaseVersion": "OB55", 
-         "Content-Type": "application/x-www-form-urlencoded", 
-         "X-Unity-Version": "2018.4.12f1"}
-    try:
-        async with aiohttp.ClientSession() as s:
-            async with s.post("https://clientbp.ppmainecoonghj.com/UpdateSocialBasicInfo", 
-                              headers=H, data=bytes.fromhex(hex_data.replace(" ", "")), 
-                              timeout=aiohttp.ClientTimeout(total=15), ssl=False) as r:
-                return r.status, await r.text()
-    except Exception as e:
-        return 500, str(e)[:100]
-
-# ==========================================
-# 6. MAIN PIPELINE
-# ==========================================
 async def create_one_account(bio=""):
-    gop = FALLBACK_GOP_URL
-    appv = FALLBACK_APP_VERSION
-
     password = make_password()
-    uid = await register_account(password, gop, appv)
+    uid = await register_account(password, FALLBACK_GOP_URL, FALLBACK_APP_VERSION)
     if not uid: return {"error": "Registration failed"}
 
-    tok = await grant_token(uid, password, gop, appv)
+    tok = await grant_token(uid, password, FALLBACK_GOP_URL, FALLBACK_APP_VERSION)
     if not tok: return {"error": "Token grant failed"}
     oid, at = tok["open_id"], tok["access_token"]
 
     name = make_name()
-    mr = await major_register(at, oid, name, FALLBACK_LOGIN_URL, "bn")
+    mr = await major_register(at, oid, name, FALLBACK_LOGIN_URL)
     if not mr: return {"error": "Major Register failed"}
 
     sync_ts, sync_time = get_server_time()
     lp = PyL(at, oid, sync_time)
-    ml = await asyncio.to_thread(_major_login_sync, lp, sync_ts)
+    ml = await _major_login_async(lp, sync_ts)
     parsed = ExtractMajorLogin(ml)
     if not parsed: return {"error": "Major Login failed"}
 
     jwt = parsed["jwt"]
-    surl = parsed.get("url")
-
-    if not surl:
-        # Choose Region BD
-        st = await choose_region("BD", jwt, FALLBACK_LOGIN_URL, sync_ts)
-        if st != 200: return {"error": "Choose Region failed"}
-        await asyncio.sleep(1)
-        ml2 = await asyncio.to_thread(_major_login_sync, lp, sync_ts)
-        parsed = ExtractMajorLogin(ml2)
-        if not parsed or not parsed.get("url"): return {"error": "Login Retry failed"}
-        jwt = parsed["jwt"]; surl = parsed["url"]
-
-    ld = await get_login_data(lp, jwt, surl, sync_ts)
-    level = 1; acc_id = parsed.get("account_id")
-    if ld:
-        level = ld.get(6, 1)
-        acc_id = acc_id or ld.get(1) or ld.get(5)
-
     bio_status = None
-    bio_msg = ""
     if bio:
         hex_enc = BoT_encrypt_bio(bio[:179])
         bio_status, bio_msg = await send_bio(hex_enc, jwt)
-        print(f"[BIO DEBUG] UID: {uid} | Status: {bio_status} | Resp: {bio_msg}")
 
-    return {
-        "uid": int(uid),
-        "password": password,
-        "name": name,
-        "account_id": str(acc_id) if acc_id else "N/A",
-        "region": "BD",
-        "level": level,
-        "jwt": jwt,
-        "bio_status": bio_status,
-        "created_at": str(datetime.now())
-    }
+    return {"uid": int(uid), "password": password, "name": name, "jwt": jwt, "bio_status": bio_status}
 
-# ==========================================
-# 7. FASTAPI ENDPOINT
-# ==========================================
 @app.get("/")
 def read_root():
-    return {"status": "Garena API (BD Only) is running perfectly!"}
+    return {"status": "API is running"}
 
 @app.get("/bio")
-async def generate_bio(
-    bio: str = Query("FOYSAL VAI OP", max_length=179),
-    amount: int = Query(1, ge=1, le=10),
-    key: str = Query("")
-):
-    API_SECRET = os.environ.get("API_SECRET", "foysal_vai")
-    if key != API_SECRET:
+async def generate_bio(bio: str = Query("Hello"), amount: int = Query(1), key: str = Query("")):
+    if key != os.environ.get("API_SECRET", "foysal_vai"):
         return JSONResponse(status_code=401, content={"error": "Invalid Key"})
     
-    start_time = time.time()
     accounts = []
-    failed = 0
     errors = []
-
     for _ in range(amount):
         try:
             acc = await create_one_account(bio=bio)
             if acc and "error" not in acc:
                 accounts.append(acc)
             else:
-                failed += 1
-                if acc: 
-                    print(f"ERROR: {acc.get('error')}") 
-                    errors.append(acc.get('error'))
+                errors.append(acc.get("error") if acc else "Unknown")
         except Exception as e:
-            failed += 1
-            print(f"EXCEPTION: {str(e)}")
             print(traceback.format_exc())
             errors.append(str(e))
 
-    return {
-        "ok": True,
-        "requested": amount,
-        "generated": len(accounts),
-        "failed": failed,
-        "errors_debug": errors, # If failed, you can see the reason here
-        "accounts": accounts,
-        "elapsed": round(time.time() - start_time, 2)
-                      }
+    return {"ok": True, "generated": len(accounts), "errors": errors, "accounts": accounts}
